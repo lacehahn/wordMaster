@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Word Master - 单词本</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f5f7fa;
+      padding: 20px;
+    }
+    .header {
+      background: #5f6368;
+      color: white;
+      padding: 20px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+    }
+    .header h1 { font-size: 24px; margin-bottom: 10px; }
+    .header-controls {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-top: 15px;
+    }
+    .wordbook-select, .create-btn, .add-word-btn {
+      padding: 8px 12px;
+      border: none;
+      border-radius: 4px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background 0.2s ease, opacity 0.2s ease;
+    }
+    .wordbook-select {
+      flex: 1;
+      background: white;
+      color: #333;
+    }
+    .create-btn, .add-word-btn {
+      background: rgba(255,255,255,0.2);
+      color: white;
+    }
+    .create-btn:hover, .add-word-btn:hover { 
+      background: rgba(255,255,255,0.3);
+    }
+    .stats {
+      margin-top: 10px;
+      font-size: 14px;
+      opacity: 0.9;
+    }
+    .add-word-form {
+      background: white;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      display: none;
+    }
+    .add-word-form.active {
+      display: block;
+    }
+    .form-group {
+      margin-bottom: 12px;
+    }
+    .form-group label {
+      display: block;
+      font-size: 13px;
+      color: #666;
+      margin-bottom: 5px;
+    }
+    .form-group input {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid #e0e0e0;
+      border-radius: 4px;
+      font-size: 14px;
+    }
+    .form-group input:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+    .form-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+    .btn {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 4px;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+    .btn-primary {
+      background: #4285f4;
+      color: white;
+    }
+    .btn-primary:hover {
+      background: #3367d6;
+    }
+    .btn-secondary {
+      background: #f1f3f4;
+      color: #333;
+    }
+    .btn-secondary:hover {
+      background: #e8eaed;
+    }
+    .content {
+      background: white;
+      border-radius: 8px;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      min-height: 400px;
+      max-height: 600px;
+      overflow-y: auto;
+    }
+    .word-item {
+      padding: 15px;
+      border-bottom: 1px solid #e0e0e0;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      transition: background 0.2s ease;
+    }
+    .word-item:hover {
+      background: #f9f9f9;
+    }
+    .word-item:last-child { border-bottom: none; }
+    .word-info { flex: 1; }
+    .word-text { 
+      font-size: 16px; 
+      font-weight: 600; 
+      color: #202124; 
+      margin-bottom: 5px; 
+      word-break: break-word;
+    }
+    .word-translation { 
+      font-size: 14px; 
+      color: #666; 
+      margin-bottom: 8px; 
+      word-break: break-word;
+    }
+    .word-meta { 
+      font-size: 12px; 
+      color: #999; 
+    }
+    .word-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .btn-small {
+      padding: 4px 8px;
+      border: 1px solid #dadce0;
+      background: white;
+      border-radius: 4px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+    .btn-small:hover { background: #f1f3f4; }
+    .btn-delete { color: #d32f2f; border-color: #f5c6cb; }
+    .btn-delete:hover { background: #ffebee; }
+    .btn-mastered {
+      color: #2e7d32;
+      border-color: #a5d6a7;
+    }
+    .btn-mastered:hover { background: #e8f5e9; }
+    .word-item.mastered {
+      opacity: 0.5;
+      display: none;
+    }
+    .empty-state {
+      text-align: center;
+      padding: 60px 20px;
+      color: #999;
+    }
+    .empty-state-icon { font-size: 48px; margin-bottom: 10px; }
+    .footer-actions {
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 1px solid #e0e0e0;
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+    .footer-btn {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .footer-btn-refresh {
+      background: #f1f3f4;
+      color: #333;
+    }
+    .footer-btn-refresh:hover {
+      background: #e8eaed;
+    }
+    .footer-btn-reset {
+      background: #4285f4;
+      color: white;
+    }
+    .footer-btn-reset:hover {
+      background: #3367d6;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>📚 Word Master 单词本</h1>
+    <div class="header-controls">
+      <select id="wordbookSelect" class="wordbook-select"></select>
+      <button class="create-btn" id="createBtn">+ 新建</button>
+      <button class="add-word-btn" id="addWordBtn">+ 添加单词</button>
+    </div>
+    <div class="stats" id="stats">共 0 个单词</div>
+  </div>
+  <div class="add-word-form" id="addWordForm">
+    <div class="form-group">
+      <label for="newWord">单词</label>
+      <input type="text" id="newWord" placeholder="请输入单词">
+    </div>
+    <div class="form-group">
+      <label for="newTranslation">翻译</label>
+      <input type="text" id="newTranslation" placeholder="请输入翻译">
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-secondary" id="cancelAddBtn">取消</button>
+      <button class="btn btn-primary" id="confirmAddBtn">添加</button>
+    </div>
+  </div>
+  <div class="content" id="wordList"></div>
+  <div class="footer-actions">
+    <button class="footer-btn footer-btn-refresh" id="refreshBtn">🔄 刷新</button>
+    <button class="footer-btn footer-btn-reset" id="resetReviewBtn">🔄 开始新一轮复习</button>
+  </div>
+
+  <script src="wordbook.js"></script>
+</body>
+</html>

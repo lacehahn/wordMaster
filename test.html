@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Word Master 插件测试页面</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      line-height: 1.8;
+      color: #333;
+      background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+      padding: 40px 20px;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 12px;
+      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+      padding: 40px;
+    }
+
+    h1 {
+      color: #667eea;
+      margin-bottom: 30px;
+      text-align: center;
+      font-size: 32px;
+    }
+
+    .test-section {
+      margin-bottom: 40px;
+      padding: 25px;
+      background: #f8f9fa;
+      border-radius: 8px;
+      border-left: 4px solid #667eea;
+    }
+
+    .test-section h2 {
+      color: #764ba2;
+      margin-bottom: 15px;
+      font-size: 20px;
+    }
+
+    .test-section p {
+      margin-bottom: 15px;
+      font-size: 16px;
+      line-height: 1.8;
+    }
+
+    .instruction {
+      background: #e8f5e9;
+      border: 2px solid #4caf50;
+      border-radius: 8px;
+      padding: 20px;
+      margin-bottom: 30px;
+    }
+
+    .instruction h3 {
+      color: #2e7d32;
+      margin-bottom: 10px;
+      font-size: 18px;
+    }
+
+    .instruction ol {
+      margin-left: 20px;
+      color: #1b5e20;
+    }
+
+    .instruction li {
+      margin-bottom: 8px;
+    }
+
+    .highlight-box {
+      background: #fff3e0;
+      border: 2px dashed #ff9800;
+      border-radius: 6px;
+      padding: 15px;
+      margin: 20px 0;
+      text-align: center;
+    }
+
+    .english-text {
+      font-family: 'Times New Roman', serif;
+      font-size: 18px;
+      color: #1976d2;
+    }
+
+    .chinese-text {
+      font-size: 17px;
+      color: #d32f2f;
+    }
+
+    .mixed-text {
+      background: linear-gradient(90deg, #667eea, #764ba2);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🔍 Word Master 插件测试页面</h1>
+
+    <div class="instruction">
+      <h3>📋 使用说明</h3>
+      <ol>
+        <li>确保已加载Word Master插件到Chrome</li>
+        <li>确保已在插件设置中配置了Google Translate API Key</li>
+        <li>选择下方任意文字（用鼠标拖动选择）</li>
+        <li>应该会在选中文字的右下角出现浮动按钮 🔍</li>
+        <li>点击浮动按钮，查看翻译对话框</li>
+        <li>测试"加入单词本"功能</li>
+      </ol>
+    </div>
+
+    <!-- 英文测试区域 -->
+    <div class="test-section">
+      <h2>🇬🇧 英文测试文本</h2>
+      <p class="english-text">
+        Select this English text to test translation. The quick brown fox jumps over the lazy dog.
+      </p>
+      <p class="english-text">
+        Hello world! This is a test paragraph for the Word Master Chrome extension.
+      </p>
+      <p class="english-text">
+        Technology is best when it brings people together. Innovation distinguishes between a leader and a follower.
+      </p>
+    </div>
+
+    <!-- 中文测试区域 -->
+    <div class="test-section">
+      <h2>🇨🇳 中文测试文本</h2>
+      <p class="chinese-text">
+        选择这段中文文字来测试翻译功能。科技让生活更美好。
+      </p>
+      <p class="chinese-text">
+        这是一个用于测试Word Master Chrome插件的示例段落。请尝试选择不同的文字。
+      </p>
+      <p class="chinese-text">
+        知识就是力量。学习新语言可以帮助我们更好地理解不同的文化。
+      </p>
+    </div>
+
+    <!-- 单词测试区域 -->
+    <div class="test-section">
+      <h2>📚 单词测试</h2>
+      <div class="highlight-box">
+        <p class="english-text" style="font-size: 24px; margin: 10px 0;">
+          Beautiful
+        </p>
+        <p class="english-text" style="font-size: 24px; margin: 10px 0;">
+          Amazing
+        </p>
+        <p class="english-text" style="font-size: 24px; margin: 10px 0;">
+          Wonderful
+        </p>
+      </div>
+    </div>
+
+    <!-- 短语测试区域 -->
+    <div class="test-section">
+      <h2>💬 短语测试</h2>
+      <p class="english-text">
+        Good morning. How are you? Have a nice day!
+      </p>
+      <p class="chinese-text">
+        早上好。你好吗？祝你今天愉快！
+      </p>
+    </div>
+
+    <!-- 长文本测试 -->
+    <div class="test-section">
+      <h2>📖 长文本测试</h2>
+      <p class="english-text">
+        The Internet has revolutionized the way we communicate and access information. 
+        It has connected billions of people around the world and transformed industries. 
+        From social media to e-commerce, the digital age continues to evolve and shape our daily lives.
+      </p>
+      <p class="chinese-text">
+        互联网彻底改变了我们交流和获取信息的方式。它连接了全球数十亿人，并改变了各个行业。
+        从社交媒体到电子商务，数字时代持续演变并塑造着我们的日常生活。
+      </p>
+    </div>
+
+    <!-- 混合文本测试 -->
+    <div class="test-section">
+      <h2>🔀 混合内容测试</h2>
+      <p class="mixed-text">
+        This sentence contains both English and 中文 characters to test language detection.
+      </p>
+    </div>
+
+    <!-- 提示 -->
+    <div class="test-section" style="background: #fff3e0; border-left-color: #ff9800;">
+      <h2 style="color: #f57c00;">💡 测试提示</h2>
+      <p>
+        • 尝试选择不同长度的文字（单词、短语、句子、段落）<br>
+        • 测试英文到中文的翻译<br>
+        • 测试中文到英文的翻译<br>
+        • 验证浮动按钮是否出现在右下角<br>
+        • 检查翻译对话框的布局（左侧原文，右侧翻译）<br>
+        • 测试"加入单词本"功能是否正常<br>
+        • 尝试在不同位置选择文字，测试对话框的定位<br>
+        • 测试关闭翻译对话框的功能（点击×或点击外部）
+      </p>
+    </div>
+  </div>
+</body>
+</html>
