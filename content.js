@@ -4,6 +4,7 @@ let translationBox = null;
 let isEnabled = true;
 let selectedText = '';
 let translation = '';
+let dictionaryData = null; // 保存字典数据
 let currentSelectionRect = null; // 保存当前选择区域的rect
 
 // 从storage获取启用状态
@@ -49,7 +50,6 @@ function createFloatingButton(rect) {
   floatingButton.addEventListener('click', (e) => {
     e.stopPropagation();
     e.preventDefault();
-    console.log('浮动按钮点击事件触发', { currentSelectionRect, selectedText });
     if (currentSelectionRect) {
       showTranslationBox(currentSelectionRect);
     } else {
@@ -99,7 +99,7 @@ async function showTranslationBox(rect) {
   
   // 计算位置，确保不超出屏幕（基于选中文字的位置）
   const boxWidth = 600;
-  const boxHeight = 280; // 增加高度以容纳语言选择区域
+  const boxHeight = 400; // 增加高度以容纳字典信息
   
   // 默认位置：在选中文字下方居中
   let finalX = rect.left + window.scrollX + (rect.width / 2) - (boxWidth / 2);
@@ -183,6 +183,7 @@ async function showTranslationBox(rect) {
       <div class="word-master-target-section">
         <div class="word-master-section-label">翻译</div>
         <div class="word-master-target-text" id="word-master-translation-text">请点击"翻译"按钮开始翻译</div>
+        <div class="word-master-dictionary-inline" id="word-master-dictionary-inline" style="display: none;"></div>
       </div>
     </div>
     <div class="word-master-box-footer">
@@ -219,7 +220,10 @@ async function showTranslationBox(rect) {
   const translateBtn = translationBox.querySelector('#word-master-translate-btn');
   const setDefaultBtn = translationBox.querySelector('#word-master-set-default-btn');
   
-  // 语言改变时清除翻译结果
+  // 获取内联字典显示区域
+  const dictionaryInline = translationBox.querySelector('#word-master-dictionary-inline');
+  
+  // 语言改变时清除翻译结果和字典信息
   sourceLangSelect.addEventListener('change', (e) => {
     e.stopPropagation();
     // 语言改变后，清除之前的翻译结果
@@ -227,6 +231,11 @@ async function showTranslationBox(rect) {
     translationTextDiv.className = 'word-master-target-text';
     addBtn.disabled = true;
     translation = ''; // 清除翻译结果
+    dictionaryData = null; // 清除字典数据
+    // 隐藏字典信息
+    if (dictionaryInline) {
+      dictionaryInline.style.display = 'none';
+    }
   });
   
   targetLangSelect.addEventListener('change', (e) => {
@@ -236,6 +245,11 @@ async function showTranslationBox(rect) {
     translationTextDiv.className = 'word-master-target-text';
     addBtn.disabled = true;
     translation = ''; // 清除翻译结果
+    dictionaryData = null; // 清除字典数据
+    // 隐藏字典信息
+    if (dictionaryInline) {
+      dictionaryInline.style.display = 'none';
+    }
   });
   
   // 翻译按钮
@@ -247,6 +261,12 @@ async function showTranslationBox(rect) {
     translationTextDiv.className = 'word-master-target-text';
     addBtn.disabled = true;
     translateBtn.disabled = true; // 翻译时禁用按钮
+    // 隐藏之前的字典信息并清除字典数据
+    const dictionaryInline = translationBox.querySelector('#word-master-dictionary-inline');
+    if (dictionaryInline) {
+      dictionaryInline.style.display = 'none';
+    }
+    dictionaryData = null; // 清除之前的字典数据
     performTranslation(translationTextDiv, addBtn, selectedTargetLang, translateBtn, selectedSourceLang);
   });
   
@@ -278,7 +298,21 @@ async function showTranslationBox(rect) {
         showError('请先选择单词本');
         return;
       }
-      await addToWordbook(selectedText, translation, selectedWordbookId);
+      // 提取基本意思（第一个词性的第一个释义）
+      let basicMeaning = translation;
+      if (dictionaryData && Array.isArray(dictionaryData) && dictionaryData.length > 0) {
+        const entry = dictionaryData[0];
+        if (entry && entry.meanings && Array.isArray(entry.meanings) && entry.meanings.length > 0) {
+          const firstMeaning = entry.meanings[0];
+          if (firstMeaning && firstMeaning.definitions && Array.isArray(firstMeaning.definitions) && firstMeaning.definitions.length > 0) {
+            const firstDef = firstMeaning.definitions[0];
+            if (firstDef && firstDef.definition) {
+              basicMeaning = firstDef.definition;
+            }
+          }
+        }
+      }
+      await addToWordbook(selectedText, translation, selectedWordbookId, dictionaryData, basicMeaning);
       showSuccessMessage();
       // 刷新单词本列表
       loadWordbookList(wordbookSelect);
@@ -347,6 +381,9 @@ async function performTranslation(translationTextDiv, addBtn, targetLang = null,
           translationTextDiv.textContent = response.translation;
           translationTextDiv.className = 'word-master-target-text';
           addBtn.disabled = false;
+          
+          // 自动查询字典（如果是单个单词）
+          autoLookupDictionary(selectedText, translationBox, sourceLang);
         } else {
           const errorMsg = response?.error || '翻译失败';
           translationTextDiv.textContent = errorMsg;
@@ -423,7 +460,7 @@ function openWordbook() {
 }
 
 // 添加到单词本（支持多单词本）
-async function addToWordbook(word, translation, wordbookId = null) {
+async function addToWordbook(word, translation, wordbookId = null, dictionaryData = null, basicMeaning = null) {
   // 获取默认单词本ID
   if (!wordbookId) {
     const result = await chrome.storage.local.get(['defaultWordbookId']);
@@ -435,7 +472,9 @@ async function addToWordbook(word, translation, wordbookId = null) {
   
   const wordItem = {
     word: word.trim(),
-    translation: translation || '',
+    translation: translation || '', // 翻译（总是保存，即使有字典解释）
+    basicMeaning: basicMeaning || translation || '', // 基本意思（用于显示）
+    dictionaryData: dictionaryData, // 完整的字典数据
     addDate: today,
     reviewDate: reviewDate
   };
@@ -545,4 +584,321 @@ function isTextSelection(e) {
   const target = e.target;
   const tagName = target.tagName.toLowerCase();
   return ['input', 'textarea'].includes(tagName) || target.isContentEditable;
+}
+
+// 自动查询字典（在翻译成功后调用）
+async function autoLookupDictionary(word, translationBox, sourceLang = null) {
+  // 清理单词：只取第一个单词（如果有多个单词）
+  const cleanWord = word.trim().split(/\s+/)[0].toLowerCase().replace(/[^\w]/g, '');
+  
+  // 检查是否是单个单词（不包含空格）
+  if (!cleanWord || word.trim().split(/\s+/).length > 1) {
+    return; // 不是单个单词，不查询
+  }
+  
+  // 检测是否为中文（中文目前字典支持有限）
+  const hasChinese = /[\u4e00-\u9fa5]/.test(word);
+  if (hasChinese) {
+    return; // 包含中文，暂不查询（可以后续添加中文字典支持）
+  }
+  
+  // 获取内联字典显示区域
+  const dictionaryInline = translationBox.querySelector('#word-master-dictionary-inline');
+  if (!dictionaryInline) {
+    return;
+  }
+  
+  // 显示加载状态
+  dictionaryInline.style.display = 'block';
+  dictionaryInline.innerHTML = '<div class="word-master-dictionary-loading-inline">查询字典中...</div>';
+  
+  try {
+    // 通过background.js调用字典API，传递源语言信息
+    chrome.runtime.sendMessage(
+      {
+        action: 'lookupDictionary',
+        word: cleanWord,
+        sourceLang: sourceLang
+      },
+      (response) => {
+        if (chrome.runtime.lastError) {
+          dictionaryInline.style.display = 'none';
+          return;
+        }
+        
+        if (response && response.success) {
+          dictionaryData = response.data; // 保存字典数据
+          displayDictionaryInline(response.data, dictionaryInline, cleanWord);
+        } else {
+          // 查询失败，隐藏字典区域
+          dictionaryInline.style.display = 'none';
+          dictionaryData = null; // 清除字典数据
+        }
+      }
+    );
+  } catch (error) {
+    dictionaryInline.style.display = 'none';
+  }
+}
+
+// 在翻译结果下方显示字典信息（简化版）
+function displayDictionaryInline(data, container, word) {
+  if (!data || !Array.isArray(data) || data.length === 0) {
+    container.style.display = 'none';
+    return;
+  }
+  
+  const entry = data[0]; // 只显示第一个词条
+  
+  // 提取音标和音频
+  let phonetic = entry.phonetic || '';
+  let audioUrl = '';
+  
+  if (entry.phonetics && Array.isArray(entry.phonetics)) {
+    const phoneticEntry = entry.phonetics.find(p => p.text) || entry.phonetics[0];
+    if (phoneticEntry) {
+      phonetic = phonetic || phoneticEntry.text || '';
+      audioUrl = phoneticEntry.audio || '';
+    }
+  }
+  
+  let html = '<div class="word-master-dictionary-inline-content">';
+  
+  // 单词和音标
+  html += `<div class="word-master-dictionary-inline-header">`;
+  html += `<span class="word-master-dictionary-inline-word">${entry.word || word}`;
+  if (phonetic) {
+    html += ` <span class="word-master-dictionary-inline-phonetic">${phonetic}</span>`;
+  }
+  if (audioUrl) {
+    html += ` <button class="word-master-dictionary-inline-audio-btn" data-audio="${audioUrl}" title="播放发音">🔊</button>`;
+  }
+  html += `</span>`;
+  html += `</div>`;
+  
+  // 显示词性和释义
+  if (entry.meanings && Array.isArray(entry.meanings) && entry.meanings.length > 0) {
+    let meaningCount = 0;
+    entry.meanings.forEach((meaning) => {
+      if (meaningCount >= 2) return; // 最多显示2个词性
+      
+      const partOfSpeech = meaning.partOfSpeech || '';
+      
+      // 确保definitions存在且是数组
+      const definitions = meaning.definitions || [];
+      
+      if (definitions.length > 0) {
+        html += `<div class="word-master-dictionary-inline-meaning">`;
+        if (partOfSpeech) {
+          html += `<span class="word-master-dictionary-inline-pos">${partOfSpeech}</span>`;
+        }
+        
+        // 只显示前2个释义
+        const defs = definitions.slice(0, 2);
+        html += `<div class="word-master-dictionary-inline-defs">`;
+        defs.forEach((def, index) => {
+          // 确保definition是字符串
+          const definitionText = typeof def === 'string' ? def : (def.definition || def.text || def.gloss || '');
+          
+          if (definitionText && definitionText.trim()) {
+            html += `<div class="word-master-dictionary-inline-def">`;
+            html += `<span class="word-master-dictionary-inline-def-number">${index + 1}.</span>`;
+            html += `<span class="word-master-dictionary-inline-def-text">${definitionText}</span>`;
+            
+            // 显示例句
+            const example = typeof def === 'string' ? '' : (def.example || def.examples?.[0] || '');
+            if (example) {
+              const exampleText = typeof example === 'string' ? example : (example.text || example);
+              if (exampleText) {
+                html += `<div class="word-master-dictionary-inline-example">例: ${exampleText}</div>`;
+              }
+            }
+            html += `</div>`;
+          }
+        });
+        html += `</div>`;
+        html += `</div>`;
+        
+        meaningCount++;
+      }
+    });
+    
+    if (meaningCount === 0) {
+      html += `<div class="word-master-dictionary-inline-meaning">`;
+      html += `<div class="word-master-dictionary-inline-defs">`;
+      html += `<div class="word-master-dictionary-inline-def">`;
+      html += `<span class="word-master-dictionary-inline-def-text">暂无详细释义</span>`;
+      html += `</div>`;
+      html += `</div>`;
+      html += `</div>`;
+    }
+  } else {
+    // 如果没有meanings，尝试其他可能的字段
+    html += `<div class="word-master-dictionary-inline-meaning">`;
+    html += `<div class="word-master-dictionary-inline-defs">`;
+    html += `<div class="word-master-dictionary-inline-def">`;
+    html += `<span class="word-master-dictionary-inline-def-text">暂无详细释义</span>`;
+    html += `</div>`;
+    html += `</div>`;
+    html += `</div>`;
+  }
+  
+  html += '</div>';
+  container.innerHTML = html;
+  container.style.display = 'block';
+  
+  // 添加音频播放功能
+  container.querySelectorAll('.word-master-dictionary-inline-audio-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const audioUrl = btn.dataset.audio;
+      if (audioUrl) {
+        const audio = new Audio(audioUrl);
+        audio.play().catch(err => {
+          console.error('播放音频失败:', err);
+        });
+      }
+    });
+  });
+}
+
+// 查询字典（手动查询，用于字典标签页）
+async function lookupDictionary(word, contentDiv, btn) {
+  // 清理单词：只取第一个单词（如果有多个单词）
+  const cleanWord = word.trim().split(/\s+/)[0].toLowerCase().replace(/[^\w]/g, '');
+  
+  if (!cleanWord) {
+    contentDiv.innerHTML = '<div class="word-master-dictionary-error">请输入有效的单词</div>';
+    return;
+  }
+  
+  // 检测是否为中文（字典API主要支持英文）
+  const hasChinese = /[\u4e00-\u9fa5]/.test(word);
+  if (hasChinese) {
+    contentDiv.innerHTML = '<div class="word-master-dictionary-error">字典功能目前主要支持英文单词，请选择英文单词进行查询</div>';
+    return;
+  }
+  
+  // 检查是否只包含英文字母
+  if (!/^[a-z]+$/i.test(cleanWord)) {
+    contentDiv.innerHTML = '<div class="word-master-dictionary-error">请输入有效的英文单词</div>';
+    return;
+  }
+  
+  // 显示加载状态
+  contentDiv.innerHTML = '<div class="word-master-dictionary-loading">查询中...</div>';
+  btn.disabled = true;
+  
+  try {
+    // 通过background.js调用字典API
+    chrome.runtime.sendMessage(
+      {
+        action: 'lookupDictionary',
+        word: cleanWord
+      },
+      (response) => {
+        btn.disabled = false;
+        
+        if (chrome.runtime.lastError) {
+          contentDiv.innerHTML = `<div class="word-master-dictionary-error">查询错误: ${chrome.runtime.lastError.message}</div>`;
+          return;
+        }
+        
+        if (response && response.success) {
+          displayDictionaryInfo(response.data, contentDiv, cleanWord);
+        } else {
+          const errorMsg = response?.error || '查询失败';
+          contentDiv.innerHTML = `<div class="word-master-dictionary-error">${errorMsg}</div>`;
+        }
+      }
+    );
+  } catch (error) {
+    btn.disabled = false;
+    contentDiv.innerHTML = `<div class="word-master-dictionary-error">查询错误: ${error.message || '未知错误'}</div>`;
+  }
+}
+
+// 显示字典信息
+function displayDictionaryInfo(data, contentDiv, word) {
+  if (!data || !Array.isArray(data) || data.length === 0) {
+    contentDiv.innerHTML = '<div class="word-master-dictionary-error">未找到该单词的字典信息</div>';
+    return;
+  }
+  
+  let html = '';
+  
+  // 处理每个词条（可能有多个词性）
+  data.forEach((entry, entryIndex) => {
+    const wordText = entry.word || word;
+    const phonetic = entry.phonetic || entry.phonetics?.find(p => p.text)?.text || '';
+    const audioUrl = entry.phonetics?.find(p => p.audio)?.audio || '';
+    
+    html += `<div class="word-master-dictionary-entry">`;
+    html += `<div class="word-master-dictionary-word">${wordText}`;
+    if (phonetic) {
+      html += ` <span class="word-master-dictionary-phonetic">${phonetic}</span>`;
+    }
+    if (audioUrl) {
+      html += ` <button class="word-master-dictionary-audio-btn" data-audio="${audioUrl}">🔊</button>`;
+    }
+    html += `</div>`;
+    
+    // 显示词性和释义
+    if (entry.meanings && Array.isArray(entry.meanings)) {
+      entry.meanings.forEach((meaning, meaningIndex) => {
+        const partOfSpeech = meaning.partOfSpeech || '';
+        html += `<div class="word-master-dictionary-meaning">`;
+        if (partOfSpeech) {
+          html += `<div class="word-master-dictionary-pos">${partOfSpeech}</div>`;
+        }
+        
+        if (meaning.definitions && Array.isArray(meaning.definitions)) {
+          html += `<ul class="word-master-dictionary-definitions">`;
+          meaning.definitions.forEach((def, defIndex) => {
+            html += `<li class="word-master-dictionary-definition">`;
+            html += `<div class="word-master-dictionary-definition-text">${def.definition || ''}</div>`;
+            if (def.example) {
+              html += `<div class="word-master-dictionary-example">例: ${def.example}</div>`;
+            }
+            if (def.synonyms && def.synonyms.length > 0) {
+              html += `<div class="word-master-dictionary-synonyms">同义词: ${def.synonyms.join(', ')}</div>`;
+            }
+            if (def.antonyms && def.antonyms.length > 0) {
+              html += `<div class="word-master-dictionary-antonyms">反义词: ${def.antonyms.join(', ')}</div>`;
+            }
+            html += `</li>`;
+          });
+          html += `</ul>`;
+        }
+        
+        // 显示同义词和反义词（在词性级别）
+        if (meaning.synonyms && meaning.synonyms.length > 0) {
+          html += `<div class="word-master-dictionary-synonyms">同义词: ${meaning.synonyms.join(', ')}</div>`;
+        }
+        if (meaning.antonyms && meaning.antonyms.length > 0) {
+          html += `<div class="word-master-dictionary-antonyms">反义词: ${meaning.antonyms.join(', ')}</div>`;
+        }
+        
+        html += `</div>`;
+      });
+    }
+    
+    html += `</div>`;
+  });
+  
+  contentDiv.innerHTML = html;
+  
+  // 添加音频播放功能
+  contentDiv.querySelectorAll('.word-master-dictionary-audio-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const audioUrl = btn.dataset.audio;
+      if (audioUrl) {
+        const audio = new Audio(audioUrl);
+        audio.play().catch(err => {
+          console.error('播放音频失败:', err);
+        });
+      }
+    });
+  });
 }

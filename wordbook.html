@@ -140,8 +140,23 @@
     .word-translation { 
       font-size: 14px; 
       color: #666; 
-      margin-bottom: 8px; 
+      margin-bottom: 4px; 
       word-break: break-word;
+    }
+    .word-dictionary-preview {
+      color: #1a73e8;
+      font-size: 13px;
+      margin-top: 4px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: color 0.2s ease;
+    }
+    .word-dictionary-preview:hover {
+      color: #1557b0;
+      text-decoration: underline;
+    }
+    .word-dictionary-detail {
+      margin-top: 8px;
     }
     .word-meta { 
       font-size: 12px; 
@@ -168,6 +183,11 @@
       border-color: #a5d6a7;
     }
     .btn-mastered:hover { background: #e8f5e9; }
+    .btn-detail {
+      color: #1a73e8;
+      border-color: #8ab4f8;
+    }
+    .btn-detail:hover { background: #e8f0fe; }
     .word-item.mastered {
       opacity: 0.5;
       display: none;
@@ -209,6 +229,53 @@
     .footer-btn-reset:hover {
       background: #3367d6;
     }
+    .footer-btn-export {
+      background: #34a853;
+      color: white;
+    }
+    .footer-btn-export:hover {
+      background: #2d8e47;
+    }
+    .export-menu {
+      position: relative;
+      display: inline-block;
+    }
+    .export-dropdown {
+      display: none;
+      position: absolute;
+      bottom: 100%;
+      left: 0;
+      margin-bottom: 5px;
+      background: white;
+      border: 1px solid #dadce0;
+      border-radius: 4px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      z-index: 1000;
+      min-width: 150px;
+    }
+    .export-dropdown.show {
+      display: block;
+    }
+    .export-option {
+      display: block;
+      width: 100%;
+      padding: 10px 16px;
+      border: none;
+      background: white;
+      text-align: left;
+      cursor: pointer;
+      font-size: 14px;
+      transition: background 0.2s ease;
+    }
+    .export-option:hover {
+      background: #f1f3f4;
+    }
+    .export-option:first-child {
+      border-radius: 4px 4px 0 0;
+    }
+    .export-option:last-child {
+      border-radius: 0 0 4px 4px;
+    }
   </style>
 </head>
 <body>
@@ -239,6 +306,14 @@
   <div class="footer-actions">
     <button class="footer-btn footer-btn-refresh" id="refreshBtn">🔄 刷新</button>
     <button class="footer-btn footer-btn-reset" id="resetReviewBtn">🔄 开始新一轮复习</button>
+    <div class="export-menu">
+      <button class="footer-btn footer-btn-export" id="exportBtn">📥 导出</button>
+      <div class="export-dropdown" id="exportDropdown">
+        <button class="export-option" data-format="csv">导出为 CSV</button>
+        <button class="export-option" data-format="txt">导出为 TXT</button>
+        <button class="export-option" data-format="json">导出为 JSON</button>
+      </div>
+    </div>
   </div>
 
   <script src="wordbook.js"></script>

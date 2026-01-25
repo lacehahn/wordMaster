@@ -100,11 +100,28 @@ async function renderWordbook() {
       return '';
     }
     
+    // 统一格式：单词 -> 翻译 -> 字典（如果有）
+    const translation = item.translation || '';
+    const hasDictionary = item.dictionaryData && Array.isArray(item.dictionaryData) && item.dictionaryData.length > 0;
+    
+    // 生成字典预览（前10个字符）
+    let dictionaryPreview = '';
+    if (hasDictionary) {
+      const previewText = getDictionaryPreviewText(item.dictionaryData);
+      dictionaryPreview = previewText.length > 10 ? previewText.substring(0, 10) + '...' : previewText;
+    }
+    
     return `
-      <div class="word-item" data-word-index="${index}">
+      <div class="word-item" data-word-index="${index}" data-word="${escapeHtml(item.word)}">
         <div class="word-info">
           <div class="word-text">${escapeHtml(item.word)}</div>
-          <div class="word-translation">${escapeHtml(item.translation)}</div>
+          <div class="word-translation">${escapeHtml(translation)}</div>
+          ${hasDictionary ? `
+            <div class="word-dictionary-preview" data-word-index="${index}" style="cursor: pointer; color: #1a73e8; font-size: 13px; margin-top: 4px;">
+              ${escapeHtml(dictionaryPreview)}
+            </div>
+            <div class="word-dictionary-detail" style="display: none;" data-word-index="${index}"></div>
+          ` : ''}
           <div class="word-meta">添加日期: ${item.addDate} | 复习日期: ${item.reviewDate}</div>
         </div>
         <div class="word-actions">
@@ -132,6 +149,284 @@ async function renderWordbook() {
       await deleteWord(wordbookId, index);
     });
   });
+  
+  // 添加字典预览点击事件监听（展开/折叠字典详情）
+  wordList.querySelectorAll('.word-dictionary-preview').forEach(preview => {
+    preview.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const wordIndex = parseInt(preview.getAttribute('data-word-index'));
+      const wordItem = currentWordbook.words[wordIndex];
+      
+      if (!wordItem || !wordItem.dictionaryData) {
+        return;
+      }
+      
+      const detailDiv = wordList.querySelector(`.word-dictionary-detail[data-word-index="${wordIndex}"]`);
+      if (!detailDiv) {
+        return;
+      }
+      
+      // 切换显示/隐藏
+      if (detailDiv.style.display === 'none') {
+        // 显示详情
+        displayDictionaryDetail(wordItem.dictionaryData, detailDiv, wordItem.word);
+        detailDiv.style.display = 'block';
+        preview.style.display = 'none'; // 隐藏预览
+      } else {
+        // 隐藏详情
+        detailDiv.style.display = 'none';
+        preview.style.display = 'block'; // 显示预览
+      }
+    });
+  });
+  
+  // 添加双击事件监听（查询字典，如果没有保存的字典数据）
+  wordList.querySelectorAll('.word-item').forEach(item => {
+    item.addEventListener('dblclick', async (e) => {
+      const word = item.getAttribute('data-word');
+      const wordIndex = parseInt(item.getAttribute('data-word-index'));
+      const wordItem = currentWordbook.words[wordIndex];
+      
+      // 如果有保存的字典数据，直接展开
+      if (wordItem && wordItem.dictionaryData) {
+        const preview = item.querySelector('.word-dictionary-preview');
+        if (preview) {
+          preview.click();
+        }
+      } else if (word) {
+        // 否则查询字典
+        await lookupDictionaryForWord(word);
+      }
+    });
+  });
+}
+
+// 获取字典预览文本（前10个字符）
+function getDictionaryPreviewText(data) {
+  if (!data || !Array.isArray(data) || data.length === 0) {
+    return '';
+  }
+  
+  const entry = data[0];
+  let previewText = '';
+  
+  // 尝试获取第一个词性的第一个释义
+  if (entry.meanings && Array.isArray(entry.meanings) && entry.meanings.length > 0) {
+    const firstMeaning = entry.meanings[0];
+    if (firstMeaning && firstMeaning.definitions && Array.isArray(firstMeaning.definitions) && firstMeaning.definitions.length > 0) {
+      const firstDef = firstMeaning.definitions[0];
+      if (firstDef) {
+        const definitionText = typeof firstDef === 'string' ? firstDef : (firstDef.definition || firstDef.text || firstDef.gloss || '');
+        if (definitionText) {
+          previewText = definitionText.trim();
+        }
+      }
+    }
+  }
+  
+  return previewText;
+}
+
+// 显示字典详情
+function displayDictionaryDetail(data, container, word) {
+  if (!data || !Array.isArray(data) || data.length === 0) {
+    container.innerHTML = '<div style="padding: 10px; color: #666;">暂无字典信息</div>';
+    return;
+  }
+  
+  const entry = data[0];
+  let html = '<div style="padding: 12px; background: #f8f9fa; border-radius: 6px; margin-top: 8px; border-left: 3px solid #4285f4; position: relative;">';
+  
+  // 添加收起按钮
+  html += '<button class="dictionary-close-btn" style="position: absolute; top: 8px; right: 8px; background: #dadce0; border: none; border-radius: 50%; width: 24px; height: 24px; cursor: pointer; font-size: 16px; line-height: 1; color: #666;" title="收起">×</button>';
+  
+  // 音标
+  let phonetic = entry.phonetic || '';
+  if (entry.phonetics && Array.isArray(entry.phonetics)) {
+    const phoneticEntry = entry.phonetics.find(p => p.text) || entry.phonetics[0];
+    if (phoneticEntry) {
+      phonetic = phonetic || phoneticEntry.text || '';
+    }
+  }
+  
+  if (phonetic) {
+    html += `<div style="color: #666; font-size: 13px; margin-bottom: 8px;">${escapeHtml(phonetic)}</div>`;
+  }
+  
+  // 显示所有词性和释义
+  if (entry.meanings && Array.isArray(entry.meanings) && entry.meanings.length > 0) {
+    entry.meanings.forEach((meaning, meaningIdx) => {
+      const partOfSpeech = meaning.partOfSpeech || '';
+      const definitions = meaning.definitions || [];
+      
+      if (definitions.length > 0) {
+        html += `<div style="margin-bottom: 12px;">`;
+        if (partOfSpeech) {
+          html += `<div style="font-weight: 600; color: #1a73e8; font-size: 13px; margin-bottom: 6px; text-transform: capitalize;">${escapeHtml(partOfSpeech)}</div>`;
+        }
+        
+        definitions.forEach((def, defIdx) => {
+          const definitionText = typeof def === 'string' ? def : (def.definition || def.text || def.gloss || '');
+          if (definitionText && definitionText.trim()) {
+            html += `<div style="margin-bottom: 6px; padding-left: 12px;">`;
+            html += `<span style="color: #1a73e8; font-weight: 600; margin-right: 6px;">${defIdx + 1}.</span>`;
+            html += `<span style="color: #202124;">${escapeHtml(definitionText)}</span>`;
+            
+            // 显示例句
+            const example = typeof def === 'string' ? '' : (def.example || def.examples?.[0] || '');
+            if (example) {
+              const exampleText = typeof example === 'string' ? example : (example.text || example);
+              if (exampleText) {
+                html += `<div style="color: #666; font-style: italic; margin-top: 4px; margin-left: 20px; font-size: 13px;">例: ${escapeHtml(exampleText)}</div>`;
+              }
+            }
+            html += `</div>`;
+          }
+        });
+        html += `</div>`;
+      }
+    });
+  }
+  
+  html += '</div>';
+  container.innerHTML = html;
+  
+  // 添加收起按钮事件
+  const closeBtn = container.querySelector('.dictionary-close-btn');
+  if (closeBtn) {
+    closeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      container.style.display = 'none';
+      // 显示预览
+      const wordIndex = parseInt(container.getAttribute('data-word-index'));
+      const preview = document.querySelector(`.word-dictionary-preview[data-word-index="${wordIndex}"]`);
+      if (preview) {
+        preview.style.display = 'block';
+      }
+    });
+  }
+}
+
+// 查询单词的字典信息
+async function lookupDictionaryForWord(word) {
+  try {
+    // 通过background.js调用字典API
+    chrome.runtime.sendMessage(
+      {
+        action: 'lookupDictionary',
+        word: word,
+        sourceLang: 'en' // 默认英文
+      },
+      (response) => {
+        if (chrome.runtime.lastError) {
+          alert(`查询字典失败: ${chrome.runtime.lastError.message}`);
+          return;
+        }
+        
+        if (response && response.success && response.data) {
+          // 显示字典信息
+          showDictionaryModal(word, response.data);
+        } else {
+          alert(`未找到单词 "${word}" 的字典信息`);
+        }
+      }
+    );
+  } catch (error) {
+    console.error('查询字典错误:', error);
+    alert(`查询字典失败: ${error.message || '未知错误'}`);
+  }
+}
+
+// 显示字典信息的模态框
+function showDictionaryModal(word, data) {
+  if (!data || !Array.isArray(data) || data.length === 0) {
+    alert('未找到字典信息');
+    return;
+  }
+  
+  const entry = data[0];
+  let html = `<div style="max-width: 600px; max-height: 500px; overflow-y: auto; padding: 20px;">`;
+  html += `<h2 style="margin-bottom: 15px;">${entry.word || word}</h2>`;
+  
+  if (entry.phonetic) {
+    html += `<div style="color: #666; margin-bottom: 15px;">${entry.phonetic}</div>`;
+  }
+  
+  if (entry.meanings && Array.isArray(entry.meanings)) {
+    entry.meanings.forEach((meaning, idx) => {
+      if (idx >= 3) return; // 最多显示3个词性
+      const pos = meaning.partOfSpeech || '';
+      html += `<div style="margin-bottom: 15px;">`;
+      if (pos) {
+        html += `<strong style="color: #1a73e8;">${pos}</strong><br>`;
+      }
+      if (meaning.definitions && Array.isArray(meaning.definitions)) {
+        meaning.definitions.slice(0, 3).forEach((def, defIdx) => {
+          html += `<div style="margin: 8px 0; padding-left: 15px;">`;
+          html += `<span style="color: #1a73e8;">${defIdx + 1}.</span> ${def.definition || ''}`;
+          if (def.example) {
+            html += `<div style="color: #666; font-style: italic; margin-top: 4px;">例: ${def.example}</div>`;
+          }
+          html += `</div>`;
+        });
+      }
+      html += `</div>`;
+    });
+  }
+  
+  html += `</div>`;
+  
+  // 创建模态框
+  const modal = document.createElement('div');
+  modal.style.cssText = `
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    z-index: 10000;
+  `;
+  
+  const content = document.createElement('div');
+  content.style.cssText = `
+    background: white;
+    border-radius: 8px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    position: relative;
+  `;
+  content.innerHTML = html;
+  
+  // 添加关闭按钮
+  const closeBtn = document.createElement('button');
+  closeBtn.textContent = '×';
+  closeBtn.style.cssText = `
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 30px;
+    height: 30px;
+    border: none;
+    background: #f1f3f4;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 20px;
+    line-height: 1;
+  `;
+  closeBtn.onclick = () => modal.remove();
+  content.appendChild(closeBtn);
+  
+  modal.appendChild(content);
+  modal.onclick = (e) => {
+    if (e.target === modal) {
+      modal.remove();
+    }
+  };
+  
+  document.body.appendChild(modal);
 }
 
 // 删除单词
@@ -320,6 +615,130 @@ document.getElementById('newTranslation').addEventListener('keypress', (e) => {
 // 刷新和重置复习按钮
 document.getElementById('refreshBtn').addEventListener('click', refreshWordbook);
 document.getElementById('resetReviewBtn').addEventListener('click', resetReview);
+
+// 导出功能
+const exportBtn = document.getElementById('exportBtn');
+const exportDropdown = document.getElementById('exportDropdown');
+
+// 点击导出按钮显示/隐藏下拉菜单
+exportBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  exportDropdown.classList.toggle('show');
+});
+
+// 点击外部关闭下拉菜单
+document.addEventListener('click', (e) => {
+  if (!exportBtn.contains(e.target) && !exportDropdown.contains(e.target)) {
+    exportDropdown.classList.remove('show');
+  }
+});
+
+// 导出选项点击事件
+document.querySelectorAll('.export-option').forEach(option => {
+  option.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    const format = option.getAttribute('data-format');
+    await exportWordbook(format);
+    exportDropdown.classList.remove('show');
+  });
+});
+
+// 导出单词本
+async function exportWordbook(format = 'csv') {
+  const { wordbooks, defaultId } = await loadWordbooks();
+  const select = document.getElementById('wordbookSelect');
+  const currentId = select.value || defaultId;
+  const wordbook = wordbooks[currentId];
+  
+  if (!wordbook || !wordbook.words || wordbook.words.length === 0) {
+    alert('当前单词本为空，无法导出');
+    return;
+  }
+  
+  let content = '';
+  let filename = '';
+  let mimeType = '';
+  
+  const wordbookName = wordbook.name || '单词本';
+  const timestamp = new Date().toISOString().split('T')[0];
+  
+  switch (format) {
+    case 'csv':
+      // CSV格式：单词,翻译,基本意思,添加日期,复习日期
+      content = '单词,翻译,基本意思,添加日期,复习日期\n';
+      wordbook.words.forEach(item => {
+        const word = escapeCsvField(item.word || '');
+        const translation = escapeCsvField(item.translation || '');
+        const basicMeaning = escapeCsvField(item.basicMeaning || item.translation || '');
+        const addDate = item.addDate || '';
+        const reviewDate = item.reviewDate || '';
+        content += `${word},${translation},${basicMeaning},${addDate},${reviewDate}\n`;
+      });
+      filename = `${wordbookName}_${timestamp}.csv`;
+      mimeType = 'text/csv;charset=utf-8;';
+      break;
+      
+    case 'txt':
+      // TXT格式：每行一个单词，格式为 "单词 | 翻译 | 基本意思"
+      wordbook.words.forEach((item, index) => {
+        const word = item.word || '';
+        const translation = item.translation || '';
+        const basicMeaning = item.basicMeaning || item.translation || '';
+        content += `${index + 1}. ${word} | ${translation} | ${basicMeaning}\n`;
+        if (item.addDate || item.reviewDate) {
+          content += `   添加日期: ${item.addDate || 'N/A'} | 复习日期: ${item.reviewDate || 'N/A'}\n`;
+        }
+        content += '\n';
+      });
+      filename = `${wordbookName}_${timestamp}.txt`;
+      mimeType = 'text/plain;charset=utf-8;';
+      break;
+      
+    case 'json':
+      // JSON格式：完整的单词本数据
+      const exportData = {
+        wordbookName: wordbookName,
+        exportDate: new Date().toISOString(),
+        wordCount: wordbook.words.length,
+        words: wordbook.words.map(item => ({
+          word: item.word,
+          translation: item.translation,
+          basicMeaning: item.basicMeaning || item.translation,
+          dictionaryData: item.dictionaryData || null,
+          addDate: item.addDate,
+          reviewDate: item.reviewDate
+        }))
+      };
+      content = JSON.stringify(exportData, null, 2);
+      filename = `${wordbookName}_${timestamp}.json`;
+      mimeType = 'application/json;charset=utf-8;';
+      break;
+  }
+  
+  // 创建下载链接
+  const blob = new Blob(['\ufeff' + content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
+}
+
+// CSV字段转义
+function escapeCsvField(field) {
+  if (field === null || field === undefined) {
+    return '';
+  }
+  const str = String(field);
+  // 如果包含逗号、引号或换行符，需要用引号包裹，并转义引号
+  if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+    return '"' + str.replace(/"/g, '""') + '"';
+  }
+  return str;
+}
 
 // 初始化
 renderWordbook();

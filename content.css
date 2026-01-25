@@ -338,3 +338,293 @@
 .word-master-error {
   background: #ea4335;
 }
+
+/* 标签页样式 */
+.word-master-tabs {
+  display: flex;
+  gap: 8px;
+  flex: 1;
+}
+
+.word-master-tab {
+  padding: 6px 16px;
+  background: transparent;
+  color: #5f6368;
+  border: none;
+  border-bottom: 2px solid transparent;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.word-master-tab:hover {
+  color: #1a73e8;
+}
+
+.word-master-tab.active {
+  color: #1a73e8;
+  border-bottom-color: #1a73e8;
+}
+
+.word-master-tab-content {
+  min-height: 200px;
+}
+
+/* 字典内容样式 */
+.word-master-dictionary-content {
+  padding: 20px;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.word-master-dictionary-loading,
+.word-master-dictionary-error {
+  text-align: center;
+  padding: 40px 20px;
+  color: #5f6368;
+  font-size: 14px;
+}
+
+.word-master-dictionary-error {
+  color: #d32f2f;
+}
+
+.word-master-dictionary-entry {
+  margin-bottom: 24px;
+}
+
+.word-master-dictionary-entry:last-child {
+  margin-bottom: 0;
+}
+
+.word-master-dictionary-word {
+  font-size: 24px;
+  font-weight: 600;
+  color: #202124;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.word-master-dictionary-phonetic {
+  font-size: 16px;
+  color: #5f6368;
+  font-weight: normal;
+}
+
+.word-master-dictionary-audio-btn {
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: #f1f3f4;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s ease;
+  padding: 0;
+}
+
+.word-master-dictionary-audio-btn:hover {
+  background: #e8eaed;
+}
+
+.word-master-dictionary-meaning {
+  margin-bottom: 20px;
+}
+
+.word-master-dictionary-pos {
+  font-size: 14px;
+  color: #1a73e8;
+  font-weight: 600;
+  margin-bottom: 8px;
+  text-transform: capitalize;
+}
+
+.word-master-dictionary-definitions {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.word-master-dictionary-definition {
+  margin-bottom: 12px;
+  padding-left: 16px;
+  position: relative;
+}
+
+.word-master-dictionary-definition::before {
+  content: '•';
+  position: absolute;
+  left: 0;
+  color: #1a73e8;
+  font-weight: bold;
+}
+
+.word-master-dictionary-definition-text {
+  font-size: 15px;
+  color: #202124;
+  line-height: 1.6;
+  margin-bottom: 6px;
+}
+
+.word-master-dictionary-example {
+  font-size: 14px;
+  color: #5f6368;
+  font-style: italic;
+  margin-top: 6px;
+  padding-left: 12px;
+  border-left: 2px solid #e8eaed;
+}
+
+.word-master-dictionary-synonyms,
+.word-master-dictionary-antonyms {
+  font-size: 13px;
+  color: #5f6368;
+  margin-top: 8px;
+  padding-left: 12px;
+}
+
+.word-master-dictionary-synonyms {
+  color: #34a853;
+}
+
+.word-master-dictionary-antonyms {
+  color: #ea4335;
+}
+
+.word-master-dictionary-btn {
+  padding: 8px 12px;
+  background: #34a853;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+  white-space: nowrap;
+}
+
+.word-master-dictionary-btn:hover:not(:disabled) {
+  background: #2d8e47;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(52, 168, 83, 0.3);
+}
+
+.word-master-dictionary-btn:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.word-master-dictionary-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* 内联字典信息样式（显示在翻译结果下方） */
+.word-master-dictionary-inline {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #e8eaed;
+}
+
+.word-master-dictionary-loading-inline {
+  font-size: 13px;
+  color: #5f6368;
+  text-align: center;
+  padding: 8px 0;
+}
+
+.word-master-dictionary-inline-content {
+  font-size: 14px;
+}
+
+.word-master-dictionary-inline-header {
+  margin-bottom: 12px;
+}
+
+.word-master-dictionary-inline-word {
+  font-size: 16px;
+  font-weight: 600;
+  color: #202124;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.word-master-dictionary-inline-phonetic {
+  font-size: 14px;
+  color: #5f6368;
+  font-weight: normal;
+  font-style: italic;
+}
+
+.word-master-dictionary-inline-audio-btn {
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: #f1f3f4;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s ease;
+  padding: 0;
+  vertical-align: middle;
+}
+
+.word-master-dictionary-inline-audio-btn:hover {
+  background: #e8eaed;
+}
+
+.word-master-dictionary-inline-meaning {
+  margin-bottom: 12px;
+}
+
+.word-master-dictionary-inline-pos {
+  display: inline-block;
+  font-size: 12px;
+  color: #1a73e8;
+  font-weight: 600;
+  text-transform: capitalize;
+  margin-right: 8px;
+  padding: 2px 6px;
+  background: #e8f0fe;
+  border-radius: 3px;
+}
+
+.word-master-dictionary-inline-defs {
+  margin-top: 6px;
+  margin-left: 0;
+}
+
+.word-master-dictionary-inline-def {
+  margin-bottom: 8px;
+  line-height: 1.5;
+}
+
+.word-master-dictionary-inline-def-number {
+  color: #1a73e8;
+  font-weight: 600;
+  margin-right: 6px;
+}
+
+.word-master-dictionary-inline-def-text {
+  color: #202124;
+}
+
+.word-master-dictionary-inline-example {
+  font-size: 12px;
+  color: #5f6368;
+  font-style: italic;
+  margin-top: 4px;
+  margin-left: 20px;
+  padding-left: 8px;
+  border-left: 2px solid #e8eaed;
+}
